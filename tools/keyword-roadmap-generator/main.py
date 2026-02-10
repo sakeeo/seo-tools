@@ -451,188 +451,61 @@ class KeywordRoadmapGenerator:
         }
         return stats
     
-    def generate_xls_report(self, output_path: Path, gsc_file: str, ranking_file: str, max_output: int = 100) -> bool:
-        """Generate XLS report menggunakan xlwt"""
-        if not XLS_SUPPORT:
-            print("[WARNING] xlwt not installed. Run: pip install xlwt")
-            return False
-        
+    def generate_csv_report(self, output_dir: Path, gsc_file: str, ranking_file: str, timestamp: str, max_output: int = 100) -> bool:
+        """Generate single CSV report with all sections (roadmap, summary) separated by sheet-like headers"""
         try:
-            # Extract only filenames
             gsc_filename = os.path.basename(gsc_file)
             ranking_filename = os.path.basename(ranking_file) if ranking_file else "Not provided"
-            
-            # Limit roadmap items
             limited_items = self.roadmap_items[:max_output]
-            
-            # Create workbook
-            workbook = xlwt.Workbook()
-            
-            # Styles
-            header_style = xlwt.easyxf(
-                'font: bold 1, colour white;'
-                'pattern: pattern solid, fore_colour indigo;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            title_style = xlwt.easyxf(
-                'font: bold 1, height 280;'
-                'align: vert centre, horiz centre;'
-            )
-            
-            subtitle_style = xlwt.easyxf(
-                'font: height 180, colour gray50;'
-                'align: vert centre, horiz centre;'
-            )
-            
-            info_style = xlwt.easyxf(
-                'font: height 180;'
-            )
-            
-            # Category styles
-            quick_win_style = xlwt.easyxf(
-                'font: bold 1, colour red;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            optimasi_style = xlwt.easyxf(
-                'font: bold 1, colour orange;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            konten_baru_style = xlwt.easyxf(
-                'font: bold 1, colour green;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            # Priority styles
-            high_style = xlwt.easyxf(
-                'font: bold 1, colour red;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            medium_style = xlwt.easyxf(
-                'font: bold 1, colour orange;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            low_style = xlwt.easyxf(
-                'font: bold 1, colour green;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            normal_style = xlwt.easyxf(
-                'align: vert centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            center_style = xlwt.easyxf(
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            # Sheet 1: Keyword Roadmap
-            worksheet1 = workbook.add_sheet('Keyword Roadmap')
-            
-            # Title row
-            worksheet1.write_merge(0, 0, 0, 7, 'Keyword Roadmap', title_style)
-            worksheet1.write_merge(1, 1, 0, 7, 
-                f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}", 
-                subtitle_style)
-            worksheet1.write_merge(2, 2, 0, 7, f"GSC: {gsc_filename}", info_style)
-            worksheet1.write_merge(3, 3, 0, 7, f"Ranking: {ranking_filename}", info_style)
-            
-            worksheet1.row(4).height = 300
-            
-            # Header row
-            headers = ['Keyword', 'Category', 'Position', 'Impressions', 'Clicks', 'CTR', 'Priority', 'Action']
-            for col, header in enumerate(headers):
-                worksheet1.write(5, col, header, header_style)
-            
-            # Set column widths
-            worksheet1.col(0).width = 10000  # Keyword
-            worksheet1.col(1).width = 2500  # Category
-            worksheet1.col(2).width = 1800  # Position
-            worksheet1.col(3).width = 2200  # Impressions
-            worksheet1.col(4).width = 1800  # Clicks
-            worksheet1.col(5).width = 1500  # CTR
-            worksheet1.col(6).width = 2000  # Priority
-            worksheet1.col(7).width = 5000  # Action
-            
-            # Data rows
-            for i, item in enumerate(limited_items, 1):
-                row = 5 + i
-                worksheet1.write(row, 0, item.keyword, normal_style)
-                
-                # Category with color
-                if item.category == 'Quick Win':
-                    worksheet1.write(row, 1, item.category, quick_win_style)
-                elif item.category == 'Optimasi':
-                    worksheet1.write(row, 1, item.category, optimasi_style)
-                else:
-                    worksheet1.write(row, 1, item.category, konten_baru_style)
-                
-                worksheet1.write(row, 2, f"{item.current_position:.1f}", center_style)
-                worksheet1.write(row, 3, item.impressions, center_style)
-                worksheet1.write(row, 4, item.clicks, center_style)
-                worksheet1.write(row, 5, f"{item.ctr:.2f}", center_style)
-                
-                # Priority with color
-                if item.priority == 'HIGH':
-                    worksheet1.write(row, 6, item.priority, high_style)
-                elif item.priority == 'MEDIUM':
-                    worksheet1.write(row, 6, item.priority, medium_style)
-                else:
-                    worksheet1.write(row, 6, item.priority, low_style)
-                
-                worksheet1.write(row, 7, item.recommended_action, normal_style)
-            
-            # Sheet 2: Summary Statistics
-            worksheet2 = workbook.add_sheet('Summary')
-            
-            worksheet2.write_merge(0, 0, 0, 1, 'Summary Statistics', title_style)
-            worksheet2.row(1).height = 300
-            
-            headers2 = ['Metric', 'Value']
-            for col, header in enumerate(headers2):
-                worksheet2.write(2, col, header, header_style)
-            
-            worksheet2.col(0).width = 5000
-            worksheet2.col(1).width = 3000
-            
-            stats = self.get_summary_stats()
-            
-            summary_stats = [
-                ['Total Keywords (in XLS)', len(limited_items)],
-                ['Total Keywords (all)', stats['total_keywords']],
-                ['', ''],
-                ['By Category:', ''],
-                ['Quick Win', stats['quick_win_count']],
-                ['Optimasi', stats['optimasi_count']],
-                ['Konten Baru', stats['konten_baru_count']],
-                ['', ''],
-                ['By Priority:', ''],
-                ['HIGH Priority', stats['high_priority_count']],
-                ['MEDIUM Priority', stats['medium_priority_count']],
-                ['LOW Priority', stats['low_priority_count']],
-                ['', ''],
-                ['Impression Threshold', self.impression_threshold]
-            ]
-            
-            for i, (metric, value) in enumerate(summary_stats, 1):
-                row = 2 + i
-                worksheet2.write(row, 0, metric, normal_style)
-                worksheet2.write(row, 1, value, center_style)
-            
-            # Save workbook
-            workbook.save(str(output_path))
+            csv_path = output_dir / f"keyword_roadmap_{timestamp}.csv"
+            with open(csv_path, 'w', newline='', encoding='utf-8') as f:
+                writer = csv.writer(f)
+
+                # Sheet 1: Keyword Roadmap
+                writer.writerow(["# Sheet: Keyword Roadmap"])
+                writer.writerow([f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}"])
+                writer.writerow([f"GSC: {gsc_filename}"])
+                writer.writerow([f"Ranking: {ranking_filename}"])
+                writer.writerow([])
+                writer.writerow(['Keyword', 'Category', 'Position', 'Impressions', 'Clicks', 'CTR', 'Priority', 'Action'])
+                for item in limited_items:
+                    writer.writerow([
+                        item.keyword,
+                        item.category,
+                        f"{item.current_position:.1f}",
+                        item.impressions,
+                        item.clicks,
+                        f"{item.ctr:.2f}",
+                        item.priority,
+                        item.recommended_action
+                    ])
+                writer.writerow([])
+
+                # Sheet 2: Summary
+                writer.writerow(["# Sheet: Summary"])
+                writer.writerow(['Metric', 'Value'])
+                stats = self.get_summary_stats()
+                summary_stats = [
+                    ['Total Keywords (in CSV)', len(limited_items)],
+                    ['Total Keywords (all)', stats['total_keywords']],
+                    ['', ''],
+                    ['By Category:', ''],
+                    ['Quick Win', stats['quick_win_count']],
+                    ['Optimasi', stats['optimasi_count']],
+                    ['Konten Baru', stats['konten_baru_count']],
+                    ['', ''],
+                    ['By Priority:', ''],
+                    ['HIGH Priority', stats['high_priority_count']],
+                    ['MEDIUM Priority', stats['medium_priority_count']],
+                    ['LOW Priority', stats['low_priority_count']],
+                    ['', ''],
+                    ['Impression Threshold', self.impression_threshold]
+                ]
+                for metric, value in summary_stats:
+                    writer.writerow([metric, value])
             return True
-            
         except Exception as e:
-            print(f"[ERROR] Gagal generate XLS report: {e}")
+            print(f"[ERROR] Gagal generate CSV report: {e}")
             import traceback
             traceback.print_exc()
             return False
@@ -794,16 +667,10 @@ def main():
     output_dir = Path(__file__).parent / "output"
     output_dir.mkdir(exist_ok=True)
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    xls_output_path = output_dir / f"keyword_roadmap_{timestamp}.xls"
-    
-    print(f"\n[INFO] Generating XLS report (max {max_output} keywords)...")
-    
+    print(f"\n[INFO] Generating CSV report (max {max_output} keywords)...")
     ranking_file_str = str(ranking_file) if ranking_file else ""
-    xls_success = generator.generate_xls_report(xls_output_path, str(gsc_file), ranking_file_str, max_output)
-    
-    # Terminal: Summary
+    csv_success = generator.generate_csv_report(output_dir, str(gsc_file), ranking_file_str, timestamp, max_output)
     stats = generator.get_summary_stats()
-    
     print("\n" + "=" * 60)
     print("              KEYWORD ROADMAP SUMMARY")
     print("=" * 60)
@@ -816,13 +683,10 @@ def main():
     print(f"   • HIGH: {stats['high_priority_count']}")
     print(f"   • MEDIUM: {stats['medium_priority_count']}")
     print(f"   • LOW: {stats['low_priority_count']}")
-    
-    if xls_success:
-        print(f"\n📄 XLS Output: {xls_output_path}")
-    else:
-        print("\n[ERROR] Failed to generate XLS report!")
+    print(f"\n📄 CSV Output: {output_dir}/keyword_roadmap_{timestamp}.csv (all sections in one file)")
+    if not csv_success:
+        print("\n[ERROR] Failed to generate CSV report!")
         sys.exit(1)
-    
     print("=" * 60)
 
 

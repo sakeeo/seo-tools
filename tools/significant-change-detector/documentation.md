@@ -48,11 +48,13 @@ Mendeteksi perubahan signifikan per halaman:
 
 > **Note Position:** Position 1 = terbaik, Position 10 = lebih buruk. Position "naik" berarti angkanya turun (contoh: dari posisi 10 → 5 = naik/improvement).
 
-**Output Tabel (Excel .xls):**
-| Page | Clicks Δ | Impr Δ | Pos Δ | CTR Δ | Status |
-|------|----------|--------|-------|-------|--------|
-| /treatment-x | -42% | -18% | -5 | +0.2% | DROP |
-| /service-y | +61% | +33% | +4 | -0.8% | GAIN |
+**Output Tabel (CSV):**
+File: significant_change_[timestamp].csv
+
+| Page | Status | Clicks Old | Clicks New | Clicks Δ% | Impr Δ% | Pos Δ | CTR Δ | Classification |
+|------|--------|------------|------------|-----------|---------|-------|-------|----------------|
+| /treatment-x | DROP | 100 | 58 | -42% | -18% | -5 | +0.2% | Drop Page |
+| /service-y | GAIN | 80 | 129 | +61% | +33% | +4 | -0.8% | Gain Page |
 
 ### Output #2 — Page Issue Classification (Action-Oriented)
 Mengelompokkan halaman ke bucket aksi:
@@ -69,14 +71,18 @@ Mengelompokkan halaman ke bucket aksi:
 - **Opportunity Pages**: pages_to_scale.csv - Halaman dengan impressions naik ≥30% dan position belum top 3
 
 
-### Output #4 — Executive Summary (Excel-Ready)
+
+### Output #4 — Executive Summary (CSV-Ready)
 Ringkasan otomatis yang siap untuk laporan bulanan:
+- File: significant_change_summary_[timestamp].csv
 - Total pages dianalisa
 - Pages with significant drop
 - Pages with significant gain
 - Pages with CTR issues
-- Top 5 losing pages
-- Top 5 winning pages
+- Risk Pages (To Fix)
+- Opportunity Pages (To Scale)
+- Top 5 losing pages (file: top5_losing_[timestamp].csv)
+- Top 5 winning pages (file: top5_winning_[timestamp].csv)
 
 ## 4. Cara Penggunaan
 
@@ -106,9 +112,12 @@ Tool akan membuka window GUI untuk memilih file:
 
 ```
 output/
-├── significant_change_[timestamp].xls    # XLS report utama
-├── pages_to_fix_[timestamp].csv          # Risk pages
-└── pages_to_scale_[timestamp].csv        # Opportunity pages
+├── significant_change_[timestamp].csv           # All changes (utama)
+├── significant_change_summary_[timestamp].csv   # Summary
+├── top5_losing_[timestamp].csv                  # Top 5 losing pages
+├── top5_winning_[timestamp].csv                 # Top 5 winning pages
+├── pages_to_fix_[timestamp].csv                 # Risk pages
+└── pages_to_scale_[timestamp].csv               # Opportunity pages
 ```
 
 ## 6. Threshold Default
@@ -125,7 +134,7 @@ output/
 ### Monthly SEO Review
 1. Export Pages.csv dari GSC (Compare mode: Last 28 days vs Previous 28 days)
 2. Jalankan tool ini
-3. Review hasil PDF
+3. Review hasil CSV
 4. Prioritaskan pages_to_fix
 5. Scale pages_to_scale
 

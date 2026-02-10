@@ -418,185 +418,82 @@ class PageChangeDetector:
                                    f"{r.impressions_change_pct:.1f}%", r.position_new, r.classification])
             print(f"[INFO] Opportunity pages saved: {opp_path}")
     
-    def generate_xls_report(self, output_path: Path, input_file: str, top_n: int = 50) -> bool:
-        """Generate XLS report menggunakan xlwt"""
-        if not XLS_SUPPORT:
-            print("[WARNING] xlwt not installed. Run: pip install xlwt")
-            return False
-        
+
+    def generate_csv_report(self, output_dir: Path, input_file: str, timestamp: str, top_n: int = 50) -> bool:
+        """Generate single CSV report with all sections (summary, top 5 losing/winning, all changes) separated by sheet-like headers"""
         try:
             input_filename = os.path.basename(input_file)
-            
-            # Create workbook
-            workbook = xlwt.Workbook()
-            
-            # Styles
-            header_style = xlwt.easyxf(
-                'font: bold 1, colour white;'
-                'pattern: pattern solid, fore_colour indigo;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            title_style = xlwt.easyxf(
-                'font: bold 1, height 280;'
-                'align: vert centre, horiz centre;'
-            )
-            
-            subtitle_style = xlwt.easyxf(
-                'font: height 180, colour gray50;'
-                'align: vert centre, horiz centre;'
-            )
-            
-            info_style = xlwt.easyxf(
-                'font: height 180;'
-            )
-            
-            # Status styles
-            gain_style = xlwt.easyxf(
-                'font: bold 1, colour green;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            drop_style = xlwt.easyxf(
-                'font: bold 1, colour red;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            stable_style = xlwt.easyxf(
-                'font: bold 1, colour gray50;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            # Classification styles
-            gain_page_style = xlwt.easyxf(
-                'font: bold 1, colour green;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            drop_page_style = xlwt.easyxf(
-                'font: bold 1, colour red;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            ctr_issue_style = xlwt.easyxf(
-                'font: bold 1, colour orange;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            demand_shift_style = xlwt.easyxf(
-                'font: bold 1, colour blue;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            normal_style = xlwt.easyxf(
-                'align: vert centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            center_style = xlwt.easyxf(
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
             stats = self.get_summary_stats()
-            
-            # Sheet 1: All Changes
-            worksheet1 = workbook.add_sheet('All Changes')
-            
-            # Title row
-            worksheet1.write_merge(0, 0, 0, 8, 'Significant Page Change Report', title_style)
-            worksheet1.write_merge(1, 1, 0, 8, 
-                f"Page-Level Analysis | Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}", 
-                subtitle_style)
-            worksheet1.write_merge(2, 2, 0, 8, f"Input File: {input_filename}", info_style)
-            
-            worksheet1.row(3).height = 300
-            
-            # Header row
-            headers = ['Page', 'Status', 'Clicks Old', 'Clicks New', 'Clicks Δ%', 'Impr Δ%', 'Pos Δ', 'CTR Δ', 'Classification']
-            for col, header in enumerate(headers):
-                worksheet1.write(4, col, header, header_style)
-            
-            # Set column widths
-            worksheet1.col(0).width = 12000  # Page
-            worksheet1.col(1).width = 2000   # Status
-            worksheet1.col(2).width = 2000   # Clicks Old
-            worksheet1.col(3).width = 2000   # Clicks New
-            worksheet1.col(4).width = 2000   # Clicks Δ%
-            worksheet1.col(5).width = 2000   # Impr Δ%
-            worksheet1.col(6).width = 1500   # Pos Δ
-            worksheet1.col(7).width = 1500   # CTR Δ
-            worksheet1.col(8).width = 2500   # Classification
-            
-            # Data rows
-            for i, result in enumerate(self.results[:top_n], 1):
-                row = 4 + i
-                worksheet1.write(row, 0, result.page, normal_style)
-                
-                # Status with color
-                if result.status == 'GAIN':
-                    worksheet1.write(row, 1, result.status, gain_style)
-                elif result.status == 'DROP':
-                    worksheet1.write(row, 1, result.status, drop_style)
-                else:
-                    worksheet1.write(row, 1, result.status, stable_style)
-                
-                worksheet1.write(row, 2, result.clicks_old, center_style)
-                worksheet1.write(row, 3, result.clicks_new, center_style)
-                worksheet1.write(row, 4, f"{result.clicks_change_pct:+.1f}%", center_style)
-                worksheet1.write(row, 5, f"{result.impressions_change_pct:+.1f}%", center_style)
-                worksheet1.write(row, 6, f"{result.position_change:+.1f}", center_style)
-                worksheet1.write(row, 7, f"{result.ctr_change:+.2f}", center_style)
-                
-                # Classification with color
-                if result.classification == 'Gain Page':
-                    worksheet1.write(row, 8, result.classification, gain_page_style)
-                elif result.classification == 'Drop Page':
-                    worksheet1.write(row, 8, result.classification, drop_page_style)
-                elif result.classification == 'CTR Issue':
-                    worksheet1.write(row, 8, result.classification, ctr_issue_style)
-                elif result.classification == 'Demand Shift':
-                    worksheet1.write(row, 8, result.classification, demand_shift_style)
-                else:
-                    worksheet1.write(row, 8, result.classification, center_style)
-            
-            # Sheet 2: Summary
-            worksheet2 = workbook.add_sheet('Summary')
-            
-            worksheet2.write_merge(0, 0, 0, 1, 'Executive Summary', title_style)
-            worksheet2.row(1).height = 300
-            
-            headers2 = ['Metric', 'Value']
-            for col, header in enumerate(headers2):
-                worksheet2.write(2, col, header, header_style)
-            
-            worksheet2.col(0).width = 5000
-            worksheet2.col(1).width = 3000
-            
-            summary_stats = [
-                ['Pages with Significant Changes', stats['significant_changes']],
-                ['Pages with Significant Gain', stats['gain_count']],
-                ['Pages with Significant Drop', stats['drop_count']],
-                ['Pages with CTR Issues', stats['ctr_issue_count']],
-                ['Pages with Demand Shift', stats['demand_shift_count']],
-                ['Risk Pages (To Fix)', stats['risk_count']],
-                ['Opportunity Pages (To Scale)', stats['opportunity_count']]
-            ]
-            
-            for i, (metric, value) in enumerate(summary_stats, 1):
-                row = 2 + i
-                worksheet2.write(row, 0, metric, normal_style)
-                worksheet2.write(row, 1, value, center_style)
-            
-            # Save workbook
-            workbook.save(str(output_path))
+            csv_path = output_dir / f"significant_change_{timestamp}.csv"
+            with open(csv_path, 'w', newline='', encoding='utf-8') as f:
+                writer = csv.writer(f)
+
+                # Sheet 1: Summary
+                writer.writerow(["# Sheet: Summary"])
+                writer.writerow(['Metric', 'Value'])
+                summary_stats = [
+                    ['Pages with Significant Changes', stats['significant_changes']],
+                    ['Pages with Significant Gain', stats['gain_count']],
+                    ['Pages with Significant Drop', stats['drop_count']],
+                    ['Pages with CTR Issues', stats['ctr_issue_count']],
+                    ['Pages with Demand Shift', stats['demand_shift_count']],
+                    ['Risk Pages (To Fix)', stats['risk_count']],
+                    ['Opportunity Pages (To Scale)', stats['opportunity_count']]
+                ]
+                for metric, value in summary_stats:
+                    writer.writerow([metric, value])
+                writer.writerow([])
+
+                # Sheet 2: Top 5 Losing Pages
+                writer.writerow(["# Sheet: Top 5 Losing Pages"])
+                writer.writerow(['Page', 'Status', 'Clicks Δ%', 'Impr Δ%', 'Pos Δ', 'CTR Δ', 'Classification'])
+                for r in stats['top_losing']:
+                    writer.writerow([
+                        r.page,
+                        r.status,
+                        f"{r.clicks_change_pct:+.1f}%",
+                        f"{r.impressions_change_pct:+.1f}%",
+                        f"{r.position_change:+.1f}",
+                        f"{r.ctr_change:+.2f}",
+                        r.classification
+                    ])
+                writer.writerow([])
+
+                # Sheet 3: Top 5 Winning Pages
+                writer.writerow(["# Sheet: Top 5 Winning Pages"])
+                writer.writerow(['Page', 'Status', 'Clicks Δ%', 'Impr Δ%', 'Pos Δ', 'CTR Δ', 'Classification'])
+                for r in stats['top_winning']:
+                    writer.writerow([
+                        r.page,
+                        r.status,
+                        f"{r.clicks_change_pct:+.1f}%",
+                        f"{r.impressions_change_pct:+.1f}%",
+                        f"{r.position_change:+.1f}",
+                        f"{r.ctr_change:+.2f}",
+                        r.classification
+                    ])
+                writer.writerow([])
+
+                # Sheet 4: All Changes
+                writer.writerow(["# Sheet: All Changes"])
+                writer.writerow([
+                    'Page', 'Status', 'Clicks Old', 'Clicks New', 'Clicks Δ%', 'Impr Δ%', 'Pos Δ', 'CTR Δ', 'Classification'
+                ])
+                for result in self.results[:top_n]:
+                    writer.writerow([
+                        result.page,
+                        result.status,
+                        result.clicks_old,
+                        result.clicks_new,
+                        f"{result.clicks_change_pct:+.1f}%",
+                        f"{result.impressions_change_pct:+.1f}%",
+                        f"{result.position_change:+.1f}",
+                        f"{result.ctr_change:+.2f}",
+                        result.classification
+                    ])
             return True
-            
         except Exception as e:
-            print(f"[ERROR] Gagal generate XLS report: {e}")
+            print(f"[ERROR] Gagal generate CSV report: {e}")
             import traceback
             traceback.print_exc()
             return False
@@ -959,14 +856,8 @@ def main():
     output_dir = Path(__file__).parent / "output"
     output_dir.mkdir(exist_ok=True)
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    xls_output_path = output_dir / f"significant_change_{timestamp}.xls"
-    
-    print(f"\n[INFO] Generating XLS report...")
-    xls_success = detector.generate_xls_report(xls_output_path, str(input_file), top_n=top_n)
-    
-    # Generate CSV reports
-    print(f"[INFO] Generating CSV reports...")
-    detector.generate_csv_reports(output_dir, timestamp)
+    print(f"\n[INFO] Generating CSV reports...")
+    csv_success = detector.generate_csv_report(output_dir, str(input_file), timestamp, top_n=top_n)
     
     # Terminal: Summary
     stats = detector.get_summary_stats()
@@ -980,12 +871,10 @@ def main():
     print(f"   • Demand Shifts: {stats['demand_shift_count']}")
     print(f"\n🚨 Risk Pages (To Fix): {stats['risk_count']}")
     print(f"💡 Opportunity Pages (To Scale): {stats['opportunity_count']}")
-    
-    if xls_success:
-        print(f"\n📄 XLS Output: {xls_output_path}")
-        print("=" * 60)
-    else:
-        print("\n[ERROR] Failed to generate XLS report!")
+    print(f"\n📄 CSV Output: {output_dir}/significant_change_{timestamp}.csv (all sections in one file)")
+    print("=" * 60)
+    if not csv_success:
+        print("\n[ERROR] Failed to generate CSV report!")
         sys.exit(1)
 
 

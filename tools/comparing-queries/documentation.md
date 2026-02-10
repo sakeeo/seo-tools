@@ -64,7 +64,7 @@ tools/comparing-queries/
 ├── documentation.md          # File dokumentasi ini
 ├── main.py                   # Script utama dengan GUI
 └── output/                   # Folder untuk hasil output
-    └── new_potential_queries_YYYYMMDD_HHMMSS.pdf
+   └── new_potential_queries_YYYYMMDD_HHMMSS.csv
 ```
 
 **Catatan:** File CSV input dipilih melalui GUI, tidak perlu diletakkan di folder khusus.
@@ -155,16 +155,19 @@ Aplikasi akan menampilkan GUI (Graphical User Interface) untuk memilih file:
    • Medium Potential: 10
    • Low Potential: 10
 
-📄 PDF Output: tools/comparing-queries/output/new_potential_queries_20260209_165500.pdf
+📄 CSV Output: tools/comparing-queries/output/new_potential_queries_20260209_165500.csv (all sections in one file)
 ==================================================
 ```
 
 ### File PDF Report
 
-PDF berisi:
-- **Detail Report**: Tabel query baru dengan kolom:
-  - Rank, Query, Status, Impr (New), CTR (%), Pos, Potential
-- **Summary Statistics**: Total new queries, improved queries, high potential queries, dll.
+CSV berisi:
+- **Sheet 1: New Potential Queries**: Tabel query baru dengan kolom:
+   - Rank, Query, Status, Impr (New), CTR (%), Pos, Potential
+- **Sheet 2: All Queries Comparison**: Perbandingan query lama dan baru
+- **Sheet 3: Summary Statistics**: Total new queries, improved queries, high potential queries, dll.
+
+Semua bagian digabung dalam satu file CSV, dipisahkan dengan header seperti `# Sheet: New Potential Queries`, `# Sheet: All Queries Comparison`, dan `# Sheet: Summary Statistics`.
 
 ### Status Query:
 

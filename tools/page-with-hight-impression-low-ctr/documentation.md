@@ -48,7 +48,7 @@ tools/page-with-hight-impression-low-ctr/
 ├── documentation.md          # File dokumentasi ini
 ├── main.py                   # Script utama dengan GUI
 └── output/                   # Folder untuk hasil output
-    └── pages_high_impr_low_ctr_YYYYMMDD_HHMMSS.pdf
+   └── pages_high_impr_low_ctr_YYYYMMDD_HHMMSS.csv
 ```
 
 **Catatan:** File CSV input dipilih melalui GUI, tidak perlu diletakkan di folder khusus.
@@ -168,7 +168,6 @@ Aplikasi akan menampilkan GUI (Graphical User Interface) untuk memilih file dan 
 ---
 
 ## 📊 Output yang Dihasilkan
-
 ### Terminal Output (Summary)
 
 ```
@@ -181,20 +180,20 @@ Aplikasi akan menampilkan GUI (Graphical User Interface) untuk memilih file dan 
    • Medium Priority: 4
    • Low Priority: 3
 
-📄 XLS Output: tools/page-with-hight-impression-low-ctr/output/pages_high_impr_low_ctr_20260209_165500.xls
+📄 CSV Output: tools/page-with-hight-impression-low-ctr/output/pages_high_impr_low_ctr_20260209_165500.csv (all sections in one file)
 ==================================================
 ```
 
+### File CSV Report
 
-### File Excel (.xls) Report
-
-File .xls berisi:
-- **Sheet 1: Detail Report**: Tabel halaman dengan kolom:
+File CSV berisi:
+- **Sheet 1: Summary**: Statistik summary (total pages, priority breakdown, average CTR, dll.)
+- **Sheet 2: Data**: Tabel halaman dengan kolom:
    - Rank, Page, Impressions, Clicks, CTR (%), Position, Score, Priority
-- **Sheet 1: Summary Statistics**: Total pages, priority breakdown, average CTR, dll.
-- **Potential Traffic Gain**: Estimasi peningkatan traffic jika CTR dinaikkan
 
-### Kolom Tabel XLS:
+Semua bagian digabung dalam satu file CSV, dipisahkan dengan header seperti `# Sheet: Summary` dan `# Sheet: Data`.
+
+### Kolom Tabel CSV:
 
 | Kolom | Deskripsi |
 |-------|-----------|

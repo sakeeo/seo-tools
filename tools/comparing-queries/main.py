@@ -537,227 +537,79 @@ class QueryComparator:
             traceback.print_exc()
             return False
 
-    def generate_xls_report(self, output_path: Path, old_file: str, new_file: str, seo_tools_file: str, top_n: int = 50) -> bool:
-        """Generate XLS report using xlwt"""
-        if not XLS_SUPPORT:
-            print("[WARNING] xlwt not installed. Run: pip install xlwt")
-            return False
-        
+    def generate_csv_report(self, output_dir: Path, old_file: str, new_file: str, seo_tools_file: str, timestamp: str, top_n: int = 50) -> bool:
+        """Generate single CSV report with all sections (new potential queries, all queries comparison, summary) separated by sheet-like headers"""
         try:
-            # Extract only filenames
             old_filename = os.path.basename(old_file)
             new_filename = os.path.basename(new_file)
             seo_filename = os.path.basename(seo_tools_file) if seo_tools_file else "Not provided"
-            
-            # Create workbook
-            workbook = xlwt.Workbook()
-            
-            # Styles
-            header_style = xlwt.easyxf(
-                'font: bold 1, colour white;'
-                'pattern: pattern solid, fore_colour indigo;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            title_style = xlwt.easyxf(
-                'font: bold 1, height 280;'
-                'align: vert centre, horiz centre;'
-            )
-            
-            subtitle_style = xlwt.easyxf(
-                'font: height 180, colour gray50;'
-                'align: vert centre, horiz centre;'
-            )
-            
-            info_style = xlwt.easyxf(
-                'font: height 180;'
-            )
-            
-            # Priority styles
-            high_style = xlwt.easyxf(
-                'font: bold 1, colour red;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            medium_style = xlwt.easyxf(
-                'font: bold 1, colour orange;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            low_style = xlwt.easyxf(
-                'font: bold 1, colour green;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            # Status styles
-            new_query_style = xlwt.easyxf(
-                'font: bold 1, colour blue;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            improved_style = xlwt.easyxf(
-                'font: bold 1, colour purple;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            normal_style = xlwt.easyxf(
-                'align: vert centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            center_style = xlwt.easyxf(
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            # Sheet 1: New Potential Queries
-            worksheet1 = workbook.add_sheet('New Potential Queries')
-            
-            # Title row
-            worksheet1.write_merge(0, 0, 0, 7, 'New Potential Queries Report', title_style)
-            worksheet1.write_merge(1, 1, 0, 7, 
-                f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}", 
-                subtitle_style)
-            worksheet1.write_merge(2, 2, 0, 7, f"Old: {old_filename} | New: {new_filename}", info_style)
-            worksheet1.write_merge(3, 3, 0, 7, f"SEO Tools: {seo_filename}", info_style)
-            
-            worksheet1.row(4).height = 300
-            
-            # Header row
-            headers = ['Rank', 'Query', 'Status', 'Impr (New)', 'CTR (%)', 'Pos', 'Potential', 'Clicks']
-            for col, header in enumerate(headers):
-                worksheet1.write(5, col, header, header_style)
-            
-            # Set column widths
-            worksheet1.col(0).width = 1200  # Rank
-            worksheet1.col(1).width = 10000  # Query
-            worksheet1.col(2).width = 2200  # Status
-            worksheet1.col(3).width = 2200  # Impressions
-            worksheet1.col(4).width = 1500  # CTR
-            worksheet1.col(5).width = 1200  # Position
-            worksheet1.col(6).width = 2000  # Potential
-            worksheet1.col(7).width = 1500  # Clicks
-            
-            # Data rows
-            for i, result in enumerate(self.comparison_results[:top_n], 1):
-                row = 5 + i
-                worksheet1.write(row, 0, i, center_style)
-                worksheet1.write(row, 1, result.query, normal_style)
-                
-                # Status with color
-                if result.status == 'New Query':
-                    worksheet1.write(row, 2, result.status, new_query_style)
-                else:
-                    worksheet1.write(row, 2, result.status, improved_style)
-                
-                worksheet1.write(row, 3, result.impressions_new, center_style)
-                worksheet1.write(row, 4, f"{result.ctr_new:.2f}", center_style)
-                worksheet1.write(row, 5, f"{result.position_new:.1f}", center_style)
-                
-                # Potential with color
-                if result.potential == 'High':
-                    worksheet1.write(row, 6, result.potential, high_style)
-                elif result.potential == 'Medium':
-                    worksheet1.write(row, 6, result.potential, medium_style)
-                else:
-                    worksheet1.write(row, 6, result.potential, low_style)
-                
-                worksheet1.write(row, 7, result.clicks_new, center_style)
-            
-            # Sheet 2: All Queries Comparison
-            worksheet2 = workbook.add_sheet('All Queries Comparison')
-            
-            worksheet2.write_merge(0, 0, 0, 10, 'All Queries Comparison', title_style)
-            worksheet2.row(1).height = 300
-            
-            headers2 = ['Query', 'Status', 'Impr (Old)', 'Impr (New)', 'Clicks (Old)', 'Clicks (New)', 
-                       'CTR (Old)', 'CTR (New)', 'Pos (Old)', 'Pos (New)', 'Potential']
-            for col, header in enumerate(headers2):
-                worksheet2.write(2, col, header, header_style)
-            
-            # Set column widths
-            worksheet2.col(0).width = 10000  # Query
-            worksheet2.col(1).width = 2200  # Status
-            worksheet2.col(2).width = 1800  # Impr Old
-            worksheet2.col(3).width = 1800  # Impr New
-            worksheet2.col(4).width = 1800  # Clicks Old
-            worksheet2.col(5).width = 1800  # Clicks New
-            worksheet2.col(6).width = 1500  # CTR Old
-            worksheet2.col(7).width = 1500  # CTR New
-            worksheet2.col(8).width = 1500  # Pos Old
-            worksheet2.col(9).width = 1500  # Pos New
-            worksheet2.col(10).width = 2000  # Potential
-            
-            for i, result in enumerate(self.comparison_results, 1):
-                row = 2 + i
-                worksheet2.write(row, 0, result.query, normal_style)
-                
-                if result.status == 'New Query':
-                    worksheet2.write(row, 1, result.status, new_query_style)
-                else:
-                    worksheet2.write(row, 1, result.status, improved_style)
-                
-                worksheet2.write(row, 2, result.impressions_old, center_style)
-                worksheet2.write(row, 3, result.impressions_new, center_style)
-                worksheet2.write(row, 4, result.clicks_old, center_style)
-                worksheet2.write(row, 5, result.clicks_new, center_style)
-                worksheet2.write(row, 6, f"{result.ctr_old:.2f}", center_style)
-                worksheet2.write(row, 7, f"{result.ctr_new:.2f}", center_style)
-                worksheet2.write(row, 8, f"{result.position_old:.1f}", center_style)
-                worksheet2.write(row, 9, f"{result.position_new:.1f}", center_style)
-                
-                if result.potential == 'High':
-                    worksheet2.write(row, 10, result.potential, high_style)
-                elif result.potential == 'Medium':
-                    worksheet2.write(row, 10, result.potential, medium_style)
-                else:
-                    worksheet2.write(row, 10, result.potential, low_style)
-            
-            # Sheet 3: Summary Statistics
-            worksheet3 = workbook.add_sheet('Summary Statistics')
-            
-            worksheet3.write_merge(0, 0, 0, 1, 'Summary Statistics', title_style)
-            worksheet3.row(1).height = 300
-            
-            headers3 = ['Metric', 'Value']
-            for col, header in enumerate(headers3):
-                worksheet3.write(2, col, header, header_style)
-            
-            worksheet3.col(0).width = 5000
-            worksheet3.col(1).width = 3000
-            
-            new_queries_count = sum(1 for r in self.comparison_results if r.status == "New Query")
-            improved_queries_count = sum(1 for r in self.comparison_results if r.status == "Improved")
-            high_potential_count = sum(1 for r in self.comparison_results if r.potential == "High")
-            medium_potential_count = sum(1 for r in self.comparison_results if r.potential == "Medium")
-            low_potential_count = sum(1 for r in self.comparison_results if r.potential == "Low")
-            
-            summary_stats = [
-                ['Total New Queries (Not in SEO Tools)', new_queries_count],
-                ['Total Improved Queries', improved_queries_count],
-                ['High Potential Queries', high_potential_count],
-                ['Medium Potential Queries', medium_potential_count],
-                ['Low Potential Queries', low_potential_count],
-                ['Total Potential Queries', len(self.comparison_results)],
-                ['Total Queries Analyzed (New Period)', len(self.new_queries)],
-                ['Total Queries Analyzed (Old Period)', len(self.old_queries)],
-                ['Total Queries in SEO Tools', len(self.seo_tools_queries)]
-            ]
-            
-            for i, (metric, value) in enumerate(summary_stats, 1):
-                row = 2 + i
-                worksheet3.write(row, 0, metric, normal_style)
-                worksheet3.write(row, 1, value, center_style)
-            
-            # Save workbook
-            workbook.save(str(output_path))
+            csv_path = output_dir / f"new_potential_queries_{timestamp}.csv"
+            with open(csv_path, 'w', newline='', encoding='utf-8') as f:
+                writer = csv.writer(f)
+
+                # Sheet 1: New Potential Queries
+                writer.writerow(["# Sheet: New Potential Queries"])
+                writer.writerow([f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}"])
+                writer.writerow([f"Old: {old_filename} | New: {new_filename}"])
+                writer.writerow([f"SEO Tools: {seo_filename}"])
+                writer.writerow([])
+                writer.writerow(['Rank', 'Query', 'Status', 'Impr (New)', 'CTR (%)', 'Pos', 'Potential', 'Clicks'])
+                for i, result in enumerate(self.comparison_results[:top_n], 1):
+                    writer.writerow([
+                        i,
+                        result.query,
+                        result.status,
+                        result.impressions_new,
+                        f"{result.ctr_new:.2f}",
+                        f"{result.position_new:.1f}",
+                        result.potential,
+                        result.clicks_new
+                    ])
+                writer.writerow([])
+
+                # Sheet 2: All Queries Comparison
+                writer.writerow(["# Sheet: All Queries Comparison"])
+                writer.writerow(['Query', 'Status', 'Impr (Old)', 'Impr (New)', 'Clicks (Old)', 'Clicks (New)', 'CTR (Old)', 'CTR (New)', 'Pos (Old)', 'Pos (New)', 'Potential'])
+                for result in self.comparison_results:
+                    writer.writerow([
+                        result.query,
+                        result.status,
+                        result.impressions_old,
+                        result.impressions_new,
+                        result.clicks_old,
+                        result.clicks_new,
+                        f"{result.ctr_old:.2f}",
+                        f"{result.ctr_new:.2f}",
+                        f"{result.position_old:.1f}",
+                        f"{result.position_new:.1f}",
+                        result.potential
+                    ])
+                writer.writerow([])
+
+                # Sheet 3: Summary Statistics
+                writer.writerow(["# Sheet: Summary Statistics"])
+                writer.writerow(['Metric', 'Value'])
+                new_queries_count = sum(1 for r in self.comparison_results if r.status == "New Query")
+                improved_queries_count = sum(1 for r in self.comparison_results if r.status == "Improved")
+                high_potential_count = sum(1 for r in self.comparison_results if r.potential == "High")
+                medium_potential_count = sum(1 for r in self.comparison_results if r.potential == "Medium")
+                low_potential_count = sum(1 for r in self.comparison_results if r.potential == "Low")
+                summary_stats = [
+                    ['Total New Queries (Not in SEO Tools)', new_queries_count],
+                    ['Total Improved Queries', improved_queries_count],
+                    ['High Potential Queries', high_potential_count],
+                    ['Medium Potential Queries', medium_potential_count],
+                    ['Low Potential Queries', low_potential_count],
+                    ['Total Potential Queries', len(self.comparison_results)],
+                    ['Total Queries Analyzed (New Period)', len(self.new_queries)],
+                    ['Total Queries Analyzed (Old Period)', len(self.old_queries)],
+                    ['Total Queries in SEO Tools', len(self.seo_tools_queries)]
+                ]
+                for metric, value in summary_stats:
+                    writer.writerow([metric, value])
             return True
-            
         except Exception as e:
-            print(f"[ERROR] Gagal generate XLS report: {e}")
+            print(f"[ERROR] Gagal generate CSV report: {e}")
             import traceback
             traceback.print_exc()
             return False
@@ -953,14 +805,9 @@ def main():
     output_dir = Path(__file__).parent / "output"
     output_dir.mkdir(exist_ok=True)
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    xls_output_path = output_dir / f"new_potential_queries_{timestamp}.xls"
-    
-    print(f"\n[INFO] Generating XLS report...")
-    
+    print(f"\n[INFO] Generating CSV report...")
     seo_tools_path_str = str(seo_tools_file) if seo_tools_file else ""
-    xls_success = comparator.generate_xls_report(xls_output_path, str(old_file), str(new_file), seo_tools_path_str, top_n=top_n)
-    
-    # Terminal: Summary only
+    csv_success = comparator.generate_csv_report(output_dir, str(old_file), str(new_file), seo_tools_path_str, timestamp, top_n=top_n)
     print("\n" + "=" * 60)
     print("              ANALYSIS SUMMARY")
     print("=" * 60)
@@ -973,12 +820,10 @@ def main():
     print(f"   • High Potential: {high_count}")
     print(f"   • Medium Potential: {medium_count}")
     print(f"   • Low Potential: {low_count}")
-    
-    if xls_success:
-        print(f"\n📄 XLS Output: {xls_output_path}")
-        print("=" * 60)
-    else:
-        print("\n[ERROR] Failed to generate XLS report!")
+    print(f"\n📄 CSV Output: {output_dir}/new_potential_queries_{timestamp}.csv (all sections in one file)")
+    print("=" * 60)
+    if not csv_success:
+        print("\n[ERROR] Failed to generate CSV report!")
         sys.exit(1)
 
 

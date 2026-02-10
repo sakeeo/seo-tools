@@ -267,152 +267,53 @@ class HighImpressionLowCTRScorer:
         potential_clicks = int(page.impressions * (target_ctr / 100))
         return potential_clicks - current_clicks
     
-    def generate_xls_report(self, output_path: Path, input_file: str, top_n: int = 10) -> bool:
-        """Generate XLS report using xlwt"""
-        if not XLS_SUPPORT:
-            print("[WARNING] xlwt not installed. Run: pip install xlwt")
-            return False
-        
+    def generate_csv_report(self, output_dir: Path, input_file: str, timestamp: str, top_n: int = 10) -> bool:
+        """Generate single CSV report with all sections (summary, data) separated by sheet-like headers"""
         try:
             input_filename = os.path.basename(input_file)
-            
-            # Create workbook
-            workbook = xlwt.Workbook()
-            worksheet = workbook.add_sheet('High Impr Low CTR')
-            
-            # Styles
-            header_style = xlwt.easyxf(
-                'font: bold 1, colour white;'
-                'pattern: pattern solid, fore_colour indigo;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            title_style = xlwt.easyxf(
-                'font: bold 1, height 280;'
-                'align: vert centre, horiz centre;'
-            )
-            
-            subtitle_style = xlwt.easyxf(
-                'font: height 180, colour gray50;'
-                'align: vert centre, horiz centre;'
-            )
-            
-            info_style = xlwt.easyxf(
-                'font: height 180;'
-            )
-            
-            # Priority styles
-            high_style = xlwt.easyxf(
-                'font: bold 1, colour red;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            medium_style = xlwt.easyxf(
-                'font: bold 1, colour orange;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            low_style = xlwt.easyxf(
-                'font: bold 1, colour green;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            normal_style = xlwt.easyxf(
-                'align: vert centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            center_style = xlwt.easyxf(
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            # Title row
-            worksheet.write_merge(0, 0, 0, 7, 'Pages with High Impression & Low CTR Report', title_style)
-            worksheet.write_merge(1, 1, 0, 7, 
-                f"Google Search Console Analysis | Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}", 
-                subtitle_style)
-            worksheet.write_merge(2, 2, 0, 7, f"Input File: {input_filename}", info_style)
-            worksheet.write_merge(3, 3, 0, 7, f"Filters: Impressions ≥ {self.min_impressions}, CTR < {self.max_ctr}%", info_style)
-            
-            # Empty row
-            worksheet.row(4).height = 300
-            
-            # Header row
-            headers = ['Rank', 'Page', 'Impressions', 'Clicks', 'CTR(%)', 'Pos', 'Score', 'Priority']
-            for col, header in enumerate(headers):
-                worksheet.write(5, col, header, header_style)
-            
-            # Set column widths
-            worksheet.col(0).width = 1200  # Rank
-            worksheet.col(1).width = 12000  # Page
-            worksheet.col(2).width = 2500  # Impressions
-            worksheet.col(3).width = 2000  # Clicks
-            worksheet.col(4).width = 1800  # CTR
-            worksheet.col(5).width = 1500  # Pos
-            worksheet.col(6).width = 1500  # Score
-            worksheet.col(7).width = 2000  # Priority
-            
-            # Data rows
-            for i, page in enumerate(self.pages[:top_n], 1):
-                row = 5 + i
-                worksheet.write(row, 0, i, center_style)
-                worksheet.write(row, 1, page.page, normal_style)
-                worksheet.write(row, 2, page.impressions, center_style)
-                worksheet.write(row, 3, page.clicks, center_style)
-                worksheet.write(row, 4, f"{page.ctr:.2f}", center_style)
-                worksheet.write(row, 5, f"{page.position:.1f}", center_style)
-                worksheet.write(row, 6, page.total_score, center_style)
-                
-                # Priority with color
-                if page.priority == 'HIGH':
-                    worksheet.write(row, 7, page.priority, high_style)
-                elif page.priority == 'MEDIUM':
-                    worksheet.write(row, 7, page.priority, medium_style)
-                else:
-                    worksheet.write(row, 7, page.priority, low_style)
-            
-            # Summary Statistics
-            worksheet.row(6 + top_n).height = 300
-            
-            summary_start = 7 + top_n
-            worksheet.write_merge(summary_start, summary_start, 0, 1, 'Summary Statistics', title_style)
-            
-            headers2 = ['Metric', 'Value']
-            for col, header in enumerate(headers2):
-                worksheet.write(summary_start + 1, col, header, header_style)
-            
-            high_count = sum(1 for p in self.pages[:top_n] if p.priority == "HIGH")
-            medium_count = sum(1 for p in self.pages[:top_n] if p.priority == "MEDIUM")
-            low_count = sum(1 for p in self.pages[:top_n] if p.priority == "LOW")
-            
-            total_impressions = sum(p.impressions for p in self.pages[:top_n])
-            total_clicks = sum(p.clicks for p in self.pages[:top_n])
-            avg_ctr = (total_clicks / total_impressions * 100) if total_impressions > 0 else 0
-            
-            summary_stats = [
-                ['Total Pages Analyzed', len(self.pages[:top_n])],
-                ['High Priority Pages', high_count],
-                ['Medium Priority Pages', medium_count],
-                ['Low Priority Pages', low_count],
-                ['Total Impressions', total_impressions],
-                ['Total Clicks', total_clicks],
-                ['Average CTR', f"{avg_ctr:.2f}%"]
-            ]
-            
-            for i, (metric, value) in enumerate(summary_stats, 1):
-                row = summary_start + 1 + i
-                worksheet.write(row, 0, metric, normal_style)
-                worksheet.write(row, 1, value, center_style)
-            
-            # Save workbook
-            workbook.save(str(output_path))
+            csv_path = output_dir / f"pages_high_impr_low_ctr_{timestamp}.csv"
+            with open(csv_path, 'w', newline='', encoding='utf-8') as f:
+                writer = csv.writer(f)
+
+                # Sheet 1: Summary
+                writer.writerow(["# Sheet: Summary"])
+                writer.writerow(['Metric', 'Value'])
+                high_count = sum(1 for p in self.pages[:top_n] if p.priority == "HIGH")
+                medium_count = sum(1 for p in self.pages[:top_n] if p.priority == "MEDIUM")
+                low_count = sum(1 for p in self.pages[:top_n] if p.priority == "LOW")
+                total_impressions = sum(p.impressions for p in self.pages[:top_n])
+                total_clicks = sum(p.clicks for p in self.pages[:top_n])
+                avg_ctr = (total_clicks / total_impressions * 100) if total_impressions > 0 else 0
+                summary_stats = [
+                    ['Total Pages Analyzed', len(self.pages[:top_n])],
+                    ['High Priority Pages', high_count],
+                    ['Medium Priority Pages', medium_count],
+                    ['Low Priority Pages', low_count],
+                    ['Total Impressions', total_impressions],
+                    ['Total Clicks', total_clicks],
+                    ['Average CTR', f"{avg_ctr:.2f}%"]
+                ]
+                for metric, value in summary_stats:
+                    writer.writerow([metric, value])
+                writer.writerow([])
+
+                # Sheet 2: Data
+                writer.writerow(["# Sheet: Data"])
+                writer.writerow(['Rank', 'Page', 'Impressions', 'Clicks', 'CTR(%)', 'Pos', 'Score', 'Priority'])
+                for i, page in enumerate(self.pages[:top_n], 1):
+                    writer.writerow([
+                        i,
+                        page.page,
+                        page.impressions,
+                        page.clicks,
+                        f"{page.ctr:.2f}",
+                        f"{page.position:.1f}",
+                        page.total_score,
+                        page.priority
+                    ])
             return True
-            
         except Exception as e:
-            print(f"[ERROR] Gagal generate XLS report: {e}")
+            print(f"[ERROR] Gagal generate CSV report: {e}")
             import traceback
             traceback.print_exc()
             return False
@@ -543,13 +444,9 @@ def main():
     output_dir = Path(__file__).parent / "output"
     output_dir.mkdir(exist_ok=True)
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    xls_output_path = output_dir / f"pages_high_impr_low_ctr_{timestamp}.xls"
+    print(f"\n[INFO] Generating CSV report...")
+    csv_success = scorer.generate_csv_report(output_dir, str(input_file), timestamp, top_n=top_n)
     
-    print(f"\n[INFO] Generating XLS report...")
-    
-    xls_success = scorer.generate_xls_report(xls_output_path, str(input_file), top_n=top_n)
-    
-    # Terminal: Summary only
     high_count = sum(1 for p in scorer.pages[:top_n] if p.priority == "HIGH")
     medium_count = sum(1 for p in scorer.pages[:top_n] if p.priority == "MEDIUM")
     low_count = sum(1 for p in scorer.pages[:top_n] if p.priority == "LOW")
@@ -561,12 +458,10 @@ def main():
     print(f"   • High Priority: {high_count}")
     print(f"   • Medium Priority: {medium_count}")
     print(f"   • Low Priority: {low_count}")
-    
-    if xls_success:
-        print(f"\n📄 XLS Output: {xls_output_path}")
-        print("=" * 60)
-    else:
-        print("\n[ERROR] Failed to generate XLS report!")
+    print(f"\n📄 CSV Output: {output_dir}/pages_high_impr_low_ctr_{timestamp}.csv (all sections in one file)")
+    print("=" * 60)
+    if not csv_success:
+        print("\n[ERROR] Failed to generate CSV report!")
         sys.exit(1)
 
 

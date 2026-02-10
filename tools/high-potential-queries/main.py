@@ -383,117 +383,46 @@ class QuickWinScorer:
             traceback.print_exc()
             return False
 
-    def generate_xls_report(self, output_path: Path, input_file: str, top_n: int = 50) -> bool:
-        """Generate XLS report using xlwt"""
-        if not XLS_SUPPORT:
-            print("[WARNING] xlwt not installed. Run: pip install xlwt")
-            return False
-        
+    def generate_csv_report(self, output_dir: Path, input_file: str, timestamp: str, top_n: int = 50) -> bool:
+        """Generate single CSV report with all sections (summary, data) separated by sheet-like headers"""
         try:
-            # Extract only filename from input_file
             input_filename = os.path.basename(input_file)
-            
-            # Create workbook
-            workbook = xlwt.Workbook()
-            worksheet = workbook.add_sheet('High-Potential Queries')
-            
-            # Styles
-            header_style = xlwt.easyxf(
-                'font: bold 1, colour white;'
-                'pattern: pattern solid, fore_colour indigo;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            title_style = xlwt.easyxf(
-                'font: bold 1, height 280;'
-                'align: vert centre, horiz centre;'
-            )
-            
-            subtitle_style = xlwt.easyxf(
-                'font: height 180, colour gray50;'
-                'align: vert centre, horiz centre;'
-            )
-            
-            info_style = xlwt.easyxf(
-                'font: height 180;'
-            )
-            
-            # Priority styles
-            high_style = xlwt.easyxf(
-                'font: bold 1, colour red;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            medium_style = xlwt.easyxf(
-                'font: bold 1, colour orange;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            low_style = xlwt.easyxf(
-                'font: bold 1, colour green;'
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            normal_style = xlwt.easyxf(
-                'align: vert centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            center_style = xlwt.easyxf(
-                'align: vert centre, horiz centre;'
-                'borders: left thin, right thin, top thin, bottom thin;'
-            )
-            
-            # Title row
-            worksheet.write_merge(0, 0, 0, 6, 'High-Potential Queries Report', title_style)
-            worksheet.write_merge(1, 1, 0, 6, 
-                f"Google Search Console Analysis | Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}", 
-                subtitle_style)
-            worksheet.write_merge(2, 2, 0, 6, f"Input File: {input_filename}", info_style)
-            
-            # Empty row
-            worksheet.row(3).height = 300
-            
-            # Header row
-            headers = ['Rank', 'Keyword/Page', 'Pos', 'Impressions', 'CTR(%)', 'Score', 'Priority']
-            for col, header in enumerate(headers):
-                worksheet.write(4, col, header, header_style)
-            
-            # Set column widths
-            worksheet.col(0).width = 1500  # Rank
-            worksheet.col(1).width = 12000  # Keyword/Page
-            worksheet.col(2).width = 1800  # Pos
-            worksheet.col(3).width = 3000  # Impressions
-            worksheet.col(4).width = 2200  # CTR
-            worksheet.col(5).width = 1800  # Score
-            worksheet.col(6).width = 2200  # Priority
-            
-            # Data rows
-            for i, kw in enumerate(self.keywords[:top_n], 1):
-                row = 4 + i
-                worksheet.write(row, 0, i, center_style)
-                worksheet.write(row, 1, kw.query, normal_style)
-                worksheet.write(row, 2, f"{kw.position:.1f}", center_style)
-                worksheet.write(row, 3, kw.impressions, center_style)
-                worksheet.write(row, 4, f"{kw.ctr:.2f}", center_style)
-                worksheet.write(row, 5, kw.total_score, center_style)
-                
-                # Priority with color
-                if kw.priority == 'HIGH':
-                    worksheet.write(row, 6, kw.priority, high_style)
-                elif kw.priority == 'MEDIUM':
-                    worksheet.write(row, 6, kw.priority, medium_style)
-                else:
-                    worksheet.write(row, 6, kw.priority, low_style)
-            
-            # Save workbook
-            workbook.save(str(output_path))
+            csv_path = output_dir / f"high_potential_queries_{timestamp}.csv"
+            with open(csv_path, 'w', newline='', encoding='utf-8') as f:
+                writer = csv.writer(f)
+
+                # Sheet 1: Summary
+                writer.writerow(["# Sheet: Summary"])
+                writer.writerow(['Metric', 'Value'])
+                high_count = sum(1 for k in self.keywords[:top_n] if k.priority == "HIGH")
+                medium_count = sum(1 for k in self.keywords[:top_n] if k.priority == "MEDIUM")
+                low_count = sum(1 for k in self.keywords[:top_n] if k.priority == "LOW")
+                summary_stats = [
+                    ['Total Queries Analyzed', len(self.keywords[:top_n])],
+                    ['High Priority', high_count],
+                    ['Medium Priority', medium_count],
+                    ['Low Priority', low_count]
+                ]
+                for metric, value in summary_stats:
+                    writer.writerow([metric, value])
+                writer.writerow([])
+
+                # Sheet 2: Data
+                writer.writerow(["# Sheet: Data"])
+                writer.writerow(['Rank', 'Keyword/Page', 'Pos', 'Impressions', 'CTR(%)', 'Score', 'Priority'])
+                for i, kw in enumerate(self.keywords[:top_n], 1):
+                    writer.writerow([
+                        i,
+                        kw.query,
+                        f"{kw.position:.1f}",
+                        kw.impressions,
+                        f"{kw.ctr:.2f}",
+                        kw.total_score,
+                        kw.priority
+                    ])
             return True
-            
         except Exception as e:
-            print(f"[ERROR] Gagal generate XLS report: {e}")
+            print(f"[ERROR] Gagal generate CSV report: {e}")
             import traceback
             traceback.print_exc()
             return False
@@ -655,17 +584,11 @@ def main():
     output_dir = Path(__file__).parent / "output"
     output_dir.mkdir(exist_ok=True)
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    xls_output_path = output_dir / f"high_potential_queries_{timestamp}.xls"
-    
-    print(f"\n[INFO] Generating XLS report...")
-    
-    xls_success = scorer.generate_xls_report(xls_output_path, str(input_file), top_n=top_n)
-    
-    # Terminal: Summary only
+    print(f"\n[INFO] Generating CSV report...")
+    csv_success = scorer.generate_csv_report(output_dir, str(input_file), timestamp, top_n=top_n)
     high_count = sum(1 for k in scorer.keywords[:top_n] if k.priority == "HIGH")
     medium_count = sum(1 for k in scorer.keywords[:top_n] if k.priority == "MEDIUM")
     low_count = sum(1 for k in scorer.keywords[:top_n] if k.priority == "LOW")
-    
     print("\n" + "=" * 60)
     print("              ANALYSIS SUMMARY")
     print("=" * 60)
@@ -673,12 +596,10 @@ def main():
     print(f"   • High Priority: {high_count}")
     print(f"   • Medium Priority: {medium_count}")
     print(f"   • Low Priority: {low_count}")
-    
-    if xls_success:
-        print(f"\n📄 XLS Output: {xls_output_path}")
-        print("=" * 60)
-    else:
-        print("\n[ERROR] Failed to generate XLS report!")
+    print(f"\n📄 CSV Output: {output_dir}/high_potential_queries_{timestamp}.csv (all sections in one file)")
+    print("=" * 60)
+    if not csv_success:
+        print("\n[ERROR] Failed to generate CSV report!")
         sys.exit(1)
 
 
