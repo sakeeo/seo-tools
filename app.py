@@ -20,7 +20,8 @@ def show_menu():
     print("  3. Keyword Roadmap Generator")
     print("  4. Pages with High Impression Low CTR Tool")
     print("  5. Significant Change Detector")
-    print("  6. Keluar")
+    print("  6. Identify Declining Page Traffic Tool")
+    print("  7. Keluar")
     print("\n" + "=" * 50)
 
 
@@ -149,13 +150,37 @@ def run_significant_change_detector_tool():
         return 1
 
 
+def run_identify_declining_page_traffic_tool():
+    """Menjalankan Identify Declining Page Traffic Tool"""
+    tool_path = Path(__file__).parent / "tools" / "Identify-declining-page-traffic" / "main.py"
+    
+    if not tool_path.exists():
+        print(f"\n[ERROR] File tidak ditemukan: {tool_path}")
+        return
+    
+    print("\n" + "-" * 50)
+    print("Memulai Identify Declining Page Traffic Tool...")
+    print("-" * 50 + "\n")
+    
+    try:
+        result = subprocess.run(
+            [sys.executable, str(tool_path)],
+            cwd=str(tool_path.parent),
+            stdin=sys.stdin
+        )
+        return result.returncode
+    except Exception as e:
+        print(f"\n[ERROR] Gagal menjalankan tool: {e}")
+        return 1
+
+
 def main():
     """Fungsi utama"""
     while True:
         show_menu()
         
         try:
-            choice = input("\nMasukkan pilihan (1-6): ").strip()
+            choice = input("\nMasukkan pilihan (1-7): ").strip()
         except KeyboardInterrupt:
             print("\n\nKeluar dari program.")
             sys.exit(0)
@@ -171,10 +196,12 @@ def main():
         elif choice == "5":
             run_significant_change_detector_tool()
         elif choice == "6":
+            run_identify_declining_page_traffic_tool()
+        elif choice == "7":
             print("\nTerima kasih! Sampai jumpa.")
             sys.exit(0)
         else:
-            print("\n[ERROR] Pilihan tidak valid. Silakan pilih 1-6.")
+            print("\n[ERROR] Pilihan tidak valid. Silakan pilih 1-7.")
         
         # Tunggu user menekan Enter sebelum kembali ke menu
         try:
